@@ -11,14 +11,14 @@ from src.search import build_index
 
 st.title("Codebase Guide")
 
-folder = st.text_input("Python project folder")
+folder = st.text_input("Project folder")
 st.caption("Indexing sends this code to Google's Gemini API.")
 if st.button("Index project") and folder:
     try:
         with st.spinner("Indexing..."):
             chunks = chunk_repo(folder.strip().strip('"'))
             if not chunks:
-                st.warning("No Python code found in that folder.")
+                st.warning("No supported code found in that folder.")
             else:
                 Path("chunks.json").write_text(json.dumps(chunks), encoding="utf-8")
                 build_index()
@@ -35,7 +35,7 @@ if st.button("Ask") and question:
         st.subheader("Code searched")
         for c in sources:
             with st.expander(f"{c['file']}:{c['start']}-{c['end']}  {c['name']}"):
-                st.code(c["code"], language="python")
+                st.code(c["code"], language=Path(c["file"]).suffix[1:])
     except FileNotFoundError:
         st.error("Index a project first.")
     except Exception as error:
@@ -51,7 +51,7 @@ if st.button("Find the bug") and error_text:
         st.markdown(text)
         for c in sources:
             with st.expander(f"{c['file']}:{c['start']}-{c['end']}  {c['name']}"):
-                st.code(c["code"], language="python")
+                st.code(c["code"], language=Path(c["file"]).suffix[1:])
     except FileNotFoundError:
         st.error("Index a project first.")
     except Exception as error:

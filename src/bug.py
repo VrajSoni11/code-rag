@@ -10,9 +10,12 @@ from src.search import INDEX, search
 
 
 def from_traceback(error: str, chunks: list[dict]) -> list[dict]:
-    """Chunks containing the file and line numbers named in a Python traceback."""
+    """Chunks containing the file and line numbers named in a traceback or stack trace."""
     found = []
-    for path, line in re.findall(r'File "([^"]+)", line (\d+)', error):
+    python = re.findall(r'File "([^"]+)", line (\d+)', error)[::-1]
+    # JavaScript and others: path/to/file.ts:12:5 (deepest frame first)
+    other = re.findall(r'([\w./\\\[\]-]+\.[a-z]+):(\d+)', error)
+    for path, line in python + other:
         path = path.replace("\\", "/")
         hits = [c for c in chunks
                 if (path == c["file"] or path.endswith("/" + c["file"]))
@@ -20,7 +23,7 @@ def from_traceback(error: str, chunks: list[dict]) -> list[dict]:
         # Prefer a function or class over the whole-file module chunk
         hits.sort(key=lambda c: c["kind"] == "module")
         if hits and hits[0] not in found:
-            found.insert(0, hits[0])  # deepest frame first
+            found.append(hits[0])
     return found
 
 
